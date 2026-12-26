@@ -39,13 +39,11 @@ header .wrap{padding-top:16px;padding-bottom:20px}
 #warn{margin-top:16px;padding:10px 14px;background:var(--best);border-radius:var(--r)}
 #warn:empty{display:none}
 
-.beaches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:20px 0 28px}
-.beaches button{min-height:56px;padding:8px 12px;text-align:left;line-height:1.2;background:transparent;border:1px solid #a9bdbd;border-radius:var(--r);font-weight:600}
-.beaches button span{display:block;font-size:.8125rem;font-weight:400;color:var(--soft)}
-.beaches button:hover{background:var(--paper)}
-.beaches [aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
-.beaches [aria-pressed=true]:hover{background:var(--sea)}
-.beaches [aria-pressed=true] span{color:#e3f1f0}
+.beach{display:flex;align-items:center;gap:12px;margin:20px 0 22px}
+.beach label{font-weight:600}
+.beach select{min-height:48px;width:min(100%,340px);min-width:0;padding:0 42px 0 14px;font:inherit;font-size:1.0625rem;font-weight:600;color:var(--ink);border:1px solid #7f9a9d;border-radius:var(--r);cursor:pointer;-webkit-appearance:none;appearance:none;
+  background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2312333d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px}
+.beach select:hover{border-color:var(--ink)}
 
 .seg{display:inline-flex;border:1px solid #a9bdbd;border-radius:var(--r);overflow:hidden}
 .seg button{min-height:44px;padding:0 16px;border:0;background:none;font-weight:600;font-size:.9375rem}
@@ -109,7 +107,7 @@ tr>:first-child{position:sticky;left:0;background:var(--paper);text-align:left;z
 #hours{position:relative}
 #hours table{background:var(--ink);font-size:1rem;table-layout:fixed;width:max(100%,1304px)}
 #hours th,#hours td{border:0;padding:5px 0;text-align:center;font-weight:400}
-#hours tr>:first-child{width:84px;padding-left:12px;text-align:left;background:var(--ink);color:#c4d6d8;font-size:.8125rem;line-height:1.15;white-space:normal;box-shadow:1px 0 #3a5a64}
+#hours tr>:first-child{width:84px;padding-left:12px;padding-right:6px;text-align:left;background:var(--ink);color:#c4d6d8;font-size:.8125rem;line-height:1.15;white-space:normal;box-shadow:1px 0 #3a5a64}
 #hours thead th{color:#fff;font-size:1rem;font-weight:600;padding:8px 0;border-top:4px solid transparent}
 #hours thead .night{color:#8fabb1;font-weight:400}
 #hours thead .now span{background:#fff;color:var(--ink);border-radius:4px;padding:2px 7px}
@@ -143,12 +141,10 @@ details ul{padding-left:20px}
 [hidden]{display:none!important}
 
 @media(max-width:1000px){.cols{grid-template-columns:1fr 1fr}}
-@media(max-width:900px){.beaches{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){
   .top{display:grid;grid-template-columns:1fr auto}#refresh{grid-column:2;grid-row:1/3}#status{grid-column:1}
   .wrap{padding:0 16px}
   .cols{grid-template-columns:1fr;gap:28px}
-  .beaches{gap:6px}.beaches button{padding:8px;font-size:.875rem}.beaches button span{font-size:.75rem}
   th,td{padding:7px 8px}
 }
 </style>
@@ -160,7 +156,7 @@ details ul{padding-left:20px}
 </div></header>
 <main class="wrap">
   <div id="warn" role="alert"></div>
-  <nav class="beaches" id="beaches" aria-label="Elegir playa"></nav>
+  <div class="beach"><label for="beach">Playa</label><select id="beach"></select></div>
   <div class="empty" id="empty">Cargando el pronóstico…</div>
   <div id="content" hidden>
     <section aria-labelledby="stripTitle">
@@ -367,7 +363,7 @@ let store={},data=BEACHES.map(()=>[]),beach=0,dayDate=null,open=true,mode="score
 function render(){
   const focus=document.activeElement?.dataset?.k;
   const days=data[beach],ready=days.length>0;
-  $("beaches").innerHTML=BEACHES.map((b,i)=>`<button data-k="b${i}" data-b="${i}" aria-pressed="${i===beach}">${b.name}<span>${b.place}</span></button>`).join("");
+  $("beach").value=beach;
   $("refresh").disabled=loading;$("refresh").textContent=loading?"Actualizando…":"Actualizar";
   $("status").textContent=store.wx?"Pronóstico del "+stamp(Math.min(store.wx.at,store.sea?.at??Infinity)):"";
   $("warn").textContent=warning;
@@ -396,7 +392,7 @@ function renderPick(){
 }
 function renderStrip(days){
   const b=BEACHES[beach],top=Math.max(2.6,...days.flatMap(d=>vals(d.hours,"wave")));
-  $("stripTitle").textContent=`${b.name}, ${days.length} días`;
+  $("stripTitle").textContent=`Pronóstico a ${days.length} días`;
   $("stripNote").textContent=b.gulf?"Dentro del golfo la altura de las olas es menos confiable.":"";
   $("strip").style.setProperty("--n",days.length);
   $("strip").innerHTML=`<div class="refs"><span>Día</span><span>Fecha</span><span>Cielo</span><span>Máx. y mín. °C</span><span>Lluvia</span><span>Surfear</span><span>Hacer playa</span><span>Olas</span><span>Altura máx.</span><span>Período, dirección</span></div>`+days.map((d,i)=>{const s=d.sum,p=s.peak,wet=s.mm>=.1;
@@ -438,7 +434,7 @@ function renderDetail(days){
   const inPlay=h=>pw&&pw.score>=.05&&pw.hours.includes(h);
   const inBest=h=>w&&w.score>=.05&&w.hours.includes(h);
   const key=beach+d.date,keep=shown===key?$("hours")?.scrollLeft:null;
-  $("detail").innerHTML=`<div class="panel"><div class="head"><h2 id="dayTitle">${cap(longDay(d.date,i))}</h2><p class="small">${w&&w.score>=.05?`<span class="key"></span>Surfear: ${w.start} a ${w.end} h`:""}${pw&&pw.score>=.05?`<span class="key sun"></span>Hacer playa: ${pw.start} a ${pw.end} h`:""}${i>=7?" (tendencia)":""}</p></div>${hourGrid(days,i,inBest,inPlay)}</div>
+  $("detail").innerHTML=`<div class="panel"><div class="head"><h2 id="dayTitle">${b.name}, ${longDay(d.date,i)}</h2><p class="small">${w&&w.score>=.05?`<span class="key"></span>Surfear: ${w.start} a ${w.end} h`:""}${pw&&pw.score>=.05?`<span class="key sun"></span>Hacer playa: ${pw.start} a ${pw.end} h`:""}${i>=7?" (tendencia)":""}</p></div>${hourGrid(days,i,inBest,inPlay)}</div>
   <div class="cols"><div><h3 class="soft">Para surfear</h3>${win}</div>
   <div><h3 class="soft">Para hacer playa</h3>${play}</div>
   <div><h3 class="soft">Resumen del día</h3><dl>
@@ -527,6 +523,8 @@ document.addEventListener("click",e=>{
     $("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   }
 });
+$("beach").innerHTML=BEACHES.map((b,i)=>`<option value="${i}">${b.name}${b.name==="El Espigón"||b.name==="Playa Grande"?", "+b.place:""}</option>`).join("");
+$("beach").addEventListener("change",e=>{beach=+e.target.value;render()});
 $("refresh").addEventListener("click",load);
 
 async function load(){
