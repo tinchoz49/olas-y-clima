@@ -40,7 +40,11 @@ header .wrap{padding-top:16px;padding-bottom:20px}
 #warn:empty{display:none}
 
 .beach{display:flex;align-items:center;gap:12px;margin:20px 0 22px}
-.beach label{font-weight:600}
+.beach>label{font-weight:600}
+.modes{display:flex;align-items:center;gap:4px 18px;margin:0 0 0 auto;padding:0;border:0}
+.modes legend{float:left;padding:0;margin-right:18px;color:var(--soft)}
+.modes label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer}
+.modes input{width:20px;height:20px;margin:0;accent-color:var(--sea);cursor:pointer}
 .beach select{min-height:48px;width:min(100%,340px);min-width:0;padding:0 42px 0 14px;font:inherit;font-size:1.0625rem;font-weight:600;color:var(--ink);border:1px solid #7f9a9d;border-radius:var(--r);cursor:pointer;-webkit-appearance:none;appearance:none;
   background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2312333d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px}
 .beach select:hover{border-color:var(--ink)}
@@ -64,7 +68,7 @@ header .wrap{padding-top:16px;padding-bottom:20px}
 .seg button:focus-visible{outline-offset:-4px}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-bottom:10px}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#strip{display:grid;grid-template-columns:84px repeat(var(--n,15),minmax(74px,1fr));grid-template-rows:repeat(10,auto);row-gap:3px;background:var(--paper);border-radius:var(--r);min-width:max-content}
+#strip{display:grid;grid-template-columns:84px repeat(var(--n,15),minmax(74px,1fr));grid-template-rows:repeat(var(--rows,10),auto);row-gap:3px;background:var(--paper);border-radius:var(--r);min-width:max-content}
 .refs{position:sticky;left:0;z-index:3;padding:10px 4px 8px 12px;background:var(--paper);box-shadow:1px 0 var(--line);border-radius:var(--r) 0 0 var(--r);color:var(--soft);font-size:.8125rem;line-height:1.15}
 .refs,.day{display:grid;grid-row:1/-1;grid-template-rows:subgrid;align-items:center}
 .day{justify-items:center;padding:10px 0 8px;border:0;background:none;font-size:.8125rem;line-height:1.25;border-radius:var(--r);position:relative}
@@ -93,7 +97,7 @@ header .wrap{padding-top:16px;padding-bottom:20px}
 .arrow{display:inline-block;width:.8em;height:.8em;vertical-align:-.03em}
 
 #detail{margin-top:8px;scroll-margin-top:12px}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;margin:18px 0 26px}
+.cols{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));gap:28px 40px;margin:18px 0 26px}
 .window{font-size:1.75rem;font-weight:650;line-height:1.15;margin:4px 0 8px}
 .score{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.125rem;margin-bottom:10px}
 .why{display:grid;grid-template-columns:max-content 1fr max-content;gap:6px 14px;align-items:center;margin-top:14px;font-size:.9375rem}
@@ -154,6 +158,7 @@ details ul{padding-left:20px}
 
 @media(max-width:1000px){.cols{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){
+  .beach{flex-wrap:wrap}.beach select{flex:1}.modes{flex-basis:100%;margin:0}
   .top{display:grid;grid-template-columns:1fr auto}#refresh{grid-column:2;grid-row:1/3}#status{grid-column:1}
   .wrap{padding:0 16px}
   .cols{grid-template-columns:1fr;gap:28px}
@@ -168,7 +173,8 @@ details ul{padding-left:20px}
 </div></header>
 <main class="wrap">
   <div id="warn" role="alert"></div>
-  <div class="beach"><label for="beach">Playa</label><select id="beach"></select></div>
+  <div class="beach"><label for="beach">Playa</label><select id="beach"></select>
+    <fieldset class="modes" id="modes"><legend>Mostrar</legend><label><input type="checkbox" value="score" checked>Surfear</label><label><input type="checkbox" value="play" checked>Hacer playa</label></fieldset></div>
   <div class="empty" id="empty">Cargando el pronóstico…</div>
   <div id="content" hidden>
     <section aria-labelledby="stripTitle">
@@ -378,12 +384,13 @@ function seaSlice(days,i,top){
 }
 
 /* ---------- Pantalla ---------- */
-let store={},data=BEACHES.map(()=>[]),beach=0,dayDate=null,open=true,mode="score",shown="",loading=false,warning="",notice="",target=null;
+let store={},data=BEACHES.map(()=>[]),beach=0,dayDate=null,open=true,mode="score",show={score:true,play:true},shown="",loading=false,warning="",notice="",target=null;
 
 function render(){
   const focus=document.activeElement?.dataset?.k;
   const days=data[beach],ready=days.length>0;
   $("beach").value=beach;
+  for(const el of $("modes").querySelectorAll("input"))el.checked=show[el.value];
   $("refresh").disabled=loading;$("refresh").textContent=loading?"Actualizando…":"Actualizar";
   $("status").textContent=store.wx?"Pronóstico del "+stamp(Math.min(store.wx.at,store.sea?.at??Infinity)):"";
   $("warn").textContent=[warning,notice].filter(Boolean).join(" ");
@@ -414,19 +421,19 @@ function renderPick(){
     return top.w.score>=2.5?`<p>${link}<small>Lo mejor para ${what} en 7 días: ${num(top.w.score,1)} de 5 ${unitName}.${note}</small></p>`
       :`<p>Semana floja para ${what}<small>Lo menos malo, con ${num(top.w.score,1)} de 5 ${unitName}: ${link}.${note}</small></p>`;
   };
-  $("pick").innerHTML=one("best","score","surfear","estrellas")+one("beach","play","hacer playa","soles");
+  $("pick").innerHTML=(show.score?one("best","score","surfear","estrellas"):"")+(show.play?one("beach","play","hacer playa","soles"):"");
 }
 function renderStrip(days){
   const b=BEACHES[beach],top=Math.max(2.6,...days.flatMap(d=>vals(d.hours,"wave")));
   $("stripTitle").textContent=`Pronóstico a ${days.length} días`;
   $("stripNote").textContent=b.gulf?"Dentro del golfo la altura de las olas es menos confiable.":"";
-  $("strip").style.setProperty("--n",days.length);
-  $("strip").innerHTML=`<div class="refs"><span>Día</span><span>Fecha</span><span>Cielo</span><span>Máx. y mín. °C</span><span>Lluvia</span><span>Surfear</span><span>Hacer playa</span><span>Olas</span><span>Altura máx.</span><span>Período, dirección</span></div>`+days.map((d,i)=>{const s=d.sum,p=s.peak,wet=s.mm>=.1;
+  $("strip").style.setProperty("--n",days.length);$("strip").style.setProperty("--rows",8+show.score+show.play);
+  $("strip").innerHTML=`<div class="refs"><span>Día</span><span>Fecha</span><span>Cielo</span><span>Máx. y mín. °C</span><span>Lluvia</span>${show.score?"<span>Surfear</span>":""}${show.play?"<span>Hacer playa</span>":""}<span>Olas</span><span>Altura máx.</span><span>Período, dirección</span></div>`+days.map((d,i)=>{const s=d.sum,p=s.peak,wet=s.mm>=.1;
     return`<button class="day${i>=7?" trend":""}" data-k="d${d.date}" data-d="${d.date}" aria-controls="detail" aria-expanded="${open&&d.date===dayDate}">
       <b>${i?cap(fmt(d.date,{weekday:"short"}).replace(".","")):"Hoy"}</b><span class="soft">${fmt(d.date,{day:"numeric",month:"numeric"})}</span>
       ${sky(s)}<span class="t">${num(s.tmax)}° <i>${num(s.tmin)}°</i></span>
       <span class="rain${wet?" wet":""}">${num(s.prob)}% lluvia${wet?`<br>${unit(s.mm,"mm",1)}`:""}</span>
-      ${stars(d.best?.score??null)}${suns(d.beach?.score??null)}${seaSlice(days,i,top)}
+      ${show.score?stars(d.best?.score??null):""}${show.play?suns(d.beach?.score??null):""}${seaSlice(days,i,top)}
       <span class="t">${unit(p?.wave,"m",1)}</span><span>${p?`${unit(p.period,"s")} ${dir(p.waveDir)}`:""}</span></button>`}).join("");
 }
 function renderDetail(days){
@@ -457,12 +464,12 @@ function renderDetail(days){
       ${pPast?`<p style="margin-top:8px"><b>${pRest?`De lo que queda de hoy, lo mejor es de ${pRest.start} a ${pRest.end} h: ${num(pRest.score,1)} soles.`:"Hoy ya no quedan tres horas de luz."}</b></p>`:""}
       <div class="why sun">${row("Temperatura","temp")}${row("Viento","wind")}${row("Cielo","sky")}${row("Lluvia","rain")}</div>`;
   }
-  const inPlay=h=>pw&&pw.score>=.05&&pw.hours.includes(h);
-  const inBest=h=>w&&w.score>=.05&&w.hours.includes(h);
+  const inPlay=h=>show.play&&pw&&pw.score>=.05&&pw.hours.includes(h);
+  const inBest=h=>show.score&&w&&w.score>=.05&&w.hours.includes(h);
   const key=beach+d.date,keep=shown===key?$("hours")?.scrollLeft:null;
-  $("detail").innerHTML=`<div class="panel"><div class="head"><h2 id="dayTitle">${b.name}, ${longDay(d.date,i)}</h2><p class="small">${w&&w.score>=.05?`<span class="key"></span>Surfear: ${w.start} a ${w.end} h`:""}${pw&&pw.score>=.05?`<span class="key sun"></span>Hacer playa: ${pw.start} a ${pw.end} h`:""}${i>=7?" (tendencia)":""}</p><button class="share" data-k="share" id="shareOpen">Compartir</button></div>${hourGrid(days,i,inBest,inPlay)}</div>
-  <div class="cols"><div><h3 class="soft">Para surfear</h3>${win}</div>
-  <div><h3 class="soft">Para hacer playa</h3>${play}</div>
+  $("detail").innerHTML=`<div class="panel"><div class="head"><h2 id="dayTitle">${b.name}, ${longDay(d.date,i)}</h2><p class="small">${show.score&&w&&w.score>=.05?`<span class="key"></span>Surfear: ${w.start} a ${w.end} h`:""}${show.play&&pw&&pw.score>=.05?`<span class="key sun"${show.score?"":` style="margin-left:0"`}></span>Hacer playa: ${pw.start} a ${pw.end} h`:""}${i>=7?" (tendencia)":""}</p><button class="share" data-k="share" id="shareOpen">Compartir</button></div>${hourGrid(days,i,inBest,inPlay)}</div>
+  <div class="cols" style="--c:${1+show.score+show.play}">${show.score?`<div><h3 class="soft">Para surfear</h3>${win}</div>`:""}
+  ${show.play?`<div><h3 class="soft">Para hacer playa</h3>${play}</div>`:""}
   <div><h3 class="soft">Resumen del día</h3><dl>
     <dt>Temperatura</dt><dd>${num(s.tmin)} a ${unit(s.tmax,"°C")}</dd>
     <dt>Viento</dt><dd>${unit(s.wind,"km/h")} ${dir(s.windDir)}<small>Máximo ${unit(s.windMax,"km/h")}, ráfagas de ${unit(s.gust,"km/h")}</small></dd>
@@ -471,7 +478,7 @@ function renderDetail(days){
     <dt>Olas</dt><dd>${s.wmax==null?"Sin datos":`${num(s.wmin,1)} a ${unit(s.wmax,"m",1)} ${dir(s.waveDir)}<small>Período medio ${unit(s.period,"s")}</small>`}</dd>
   </dl></div></div>`;
   shown=key;
-  const first=i===0?+now.slice(11,13):w&&w.score>=.05?w.start:d.hours.find(h=>h.light)?.hour??0,col=$("hours").querySelector("thead th:nth-child(3)").offsetWidth;
+  const lead=show.score?w:pw,first=i===0?+now.slice(11,13):lead&&lead.score>=.05?lead.start:d.hours.find(h=>h.light)?.hour??0,col=$("hours").querySelector("thead th:nth-child(3)").offsetWidth;
   $("hours").scrollLeft=keep??Math.max(0,first-1)*col;
 }
 /* Grilla por hora: las horas son columnas */
@@ -510,7 +517,7 @@ function hourGrid(days,i,inBest,inPlay){
     return`<td class="${cls(h)}">${e?`<b>${e.at}<br>${e.level>0?"+":""}${num(e.level,1)} m</b>`:""}${a==null?"–":`<svg viewBox="0 0 10 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V${y(a)}L5 ${y(h.tide)}L10 ${y(z)}V46Z" fill="#3f7fb3"/></svg>`}</td>`}).join("");
   return`<div class="scroll" id="hours" tabindex="0" role="region" aria-label="Detalle por hora"><table>
   <thead><tr><th scope="col">Hora</th>${hs.map(h=>`<th scope="col" class="${cls(h)}${inPlay(h)?" play":""}${h.light?"":" night"}${h.time.slice(0,13)===now?" now":""}"><span>${h.hour}</span></th>`).join("")}</tr></thead><tbody>
-  ${row("Surfear ★",h=>h.light?num(h.score,1):"")}${row("Hacer playa",h=>h.light?num(h.play,1):"")}
+  ${show.score?row("Surfear ★",h=>h.light?num(h.score,1):""):""}${show.play?row("Hacer playa",h=>h.light?num(h.play,1):""):""}
   <tr class="bars"><th scope="row">Olas</th>${hs.map(h=>`<td class="${cls(h)}${h.wave>=1.2&&h.wave<=2.2?" ok":""}">${h.wave==null?"–":`<i style="height:${Math.round(h.wave/top*54)}px">${arrow(h.waveDir,"olas")}</i>`}</td>`).join("")}</tr>
   ${row("Altura m",h=>num(h.wave,1))}${row("Período s",h=>num(h.period,1))}
   ${heatRow("Energía kJ",hs,energy,POWER)}
@@ -527,6 +534,8 @@ function reason(w){
   return a("size")<.05?"Las olas son demasiado chicas.":a("dir")<=.15?"Las olas llegan desde fuera de la exposición de la playa.":a("wind")<=.1?"El viento es demasiado fuerte.":"La combinación de olas y viento no ayuda.";
 }
 function renderCompare(){
+  $("mode").hidden=!(show.score&&show.play);
+  $("cmpTitle").textContent="Todas las playas"+(show.score&&show.play?"":show.score?", para surfear":", para hacer playa");
   $("mode").innerHTML=[["score","Surfear"],["play","Hacer playa"]].map(([k,l])=>`<button data-k="m${k}" data-mode="${k}" aria-pressed="${mode===k}">${l}</button>`).join("");
   const field=mode==="score"?"best":"beach",name=mode==="score"?"estrellas":"soles",end=mode==="score"?[10,82,94]:[250,176,40];
   const dates=data[0].map(d=>d.date),cell=(b,x)=>data[b].find(d=>d.date===x)?.[field]?.score??null;
@@ -546,11 +555,12 @@ function goToDay(behavior){
 /* ---------- Compartir ---------- */
 const PUBLIC_URL="https://tinchoz49.github.io/olas-y-clima/";
 const slug=b=>b.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ /g,"-");
-const linkTo=(b,date)=>`${PUBLIC_URL}#${slug(b)}/${date}`;
-function readLink(){ // #playa-union/2026-12-27
-  const m=/^#([a-z-]+)\/(\d{4}-\d\d-\d\d)$/.exec(location.hash),b=m?BEACHES.findIndex(x=>slug(x)===m[1]):-1;
+const linkTo=(b,date)=>`${PUBLIC_URL}#${slug(b)}/${date}${show.score&&show.play?"":show.score?"/surf":"/playa"}`;
+function readLink(){ // #playa-union/2026-12-27, con /surf o /playa si se compartió un solo modo
+  const m=/^#([a-z-]+)\/(\d{4}-\d\d-\d\d)(?:\/(surf|playa))?$/.exec(location.hash),b=m?BEACHES.findIndex(x=>slug(x)===m[1]):-1;
   if(b<0||isNaN(dateObj(m[2])))return false;
   beach=b;target=m[2];notice="";
+  setModes({score:m[3]!=="playa",play:m[3]!=="surf"}); // solo para esta visita: no pisa lo guardado
   return true;
 }
 function leaveLink(){ // al elegir otra cosa, el link compartido deja de mandar
@@ -560,7 +570,7 @@ function leaveLink(){ // al elegir otra cosa, el link compartido deja de mandar
 function dayImage(){
   const b=BEACHES[beach],days=data[beach],i=days.findIndex(d=>d.date===dayDate),d=days[i],s=d.sum,w=d.best,pw=d.beach;
   const hs=d.hours.filter(h=>h.light),W=1080,M=52,L=158,cw=(W-2*M-L)/hs.length,G=700,R=50;
-  const lv=vals(hs,"tide"),hasTide=lv.length>1,rows=11,barH=96,tideH=hasTide?140:0,H=G+rows*R+barH+tideH+150;
+  const lv=vals(hs,"tide"),hasTide=lv.length>1,rows=9+show.score+show.play,barH=96,tideH=hasTide?140:0,H=G+rows*R+barH+tideH+150;
   const c=document.createElement("canvas");c.width=W;c.height=H;
   const x=c.getContext("2d"),INK="#12333d",SOFT="#c4d6d8",FONT='"Avenir Next","Segoe UI",system-ui,sans-serif';
   const text=(t,px,py,size,color="#fff",weight=500,align="left",maxW)=>{x.font=`${weight} ${size}px ${FONT}`;x.fillStyle=color;x.textAlign=align;x.fillText(t,px,py,maxW)};
@@ -585,23 +595,23 @@ function dayImage(){
     text(win.score<.05?"Sin buena ventana":`De ${win.start} a ${win.end} h`,px,436,42,"#fff",650);
     if(win.score>=.05)lines(win.hours).forEach((t,k)=>text(t,px,480+k*38,28,SOFT,500,"left",(W-2*M)/2-24));
   };
-  block(M,"Para surfear",star,"#ff8a4c",w,h=>{const wd=meanDir(h,"windDir","wind");return[`Olas de ${unit(avg(vals(h,"wave")),"m",1)} cada ${unit(avg(vals(h,"period")),"s")}, del ${CARDL[oct(meanDir(h,"waveDir","wave"))]}`,`Viento ${windKind(wd,b.facing)}, ${unit(avg(vals(h,"wind")),"km/h")}`]});
-  block(half,"Para hacer playa",sun,"#ffd24a",pw,h=>[`${unit(avg(vals(h,"temp")),"°C")}, ${num(100-avg(vals(h,"cloud")))}% despejado`,`Viento de ${unit(avg(vals(h,"wind")),"km/h")}`]);
+  if(show.score)block(M,"Para surfear",star,"#ff8a4c",w,h=>{const wd=meanDir(h,"windDir","wind");return[`Olas de ${unit(avg(vals(h,"wave")),"m",1)} cada ${unit(avg(vals(h,"period")),"s")}, del ${CARDL[oct(meanDir(h,"waveDir","wave"))]}`,`Viento ${windKind(wd,b.facing)}, ${unit(avg(vals(h,"wind")),"km/h")}`]});
+  if(show.play)block(show.score?half:M,"Para hacer playa",sun,"#ffd24a",pw,h=>[`${unit(avg(vals(h,"temp")),"°C")}, ${num(100-avg(vals(h,"cloud")))}% despejado`,`Viento de ${unit(avg(vals(h,"wind")),"km/h")}`]);
   x.fillStyle="#3a5a64";x.fillRect(M,552,W-2*M,2);
   [["Aire",`${num(s.tmin)} a ${unit(s.tmax,"°C")}`],["Agua",unit(avg(vals(hs,"water")),"°C")],["Lluvia",s.mm>=.1?unit(s.mm,"mm",1):"Sin lluvia"],["Ráfagas","hasta "+unit(s.gust,"km/h")]]
     .forEach(([k,v],n)=>{const px=M+n*(W-2*M)/4;text(k,px,596,26,SOFT);text(v,px,636,32,"#fff",600,"left",(W-2*M)/4-12)});
   // grilla de horas con luz
   const X=n=>M+L+n*cw,mid=n=>X(n)+cw/2,end=G+rows*R+barH+tideH;
   hs.forEach((h,n)=>{
-    if(w&&w.score>=.05&&w.hours.includes(h)){x.fillStyle="#2d4e58";x.fillRect(X(n),G,cw+.5,end-G);x.fillStyle="#ff9b5e";x.fillRect(X(n),G,cw+.5,6)}
-    if(pw&&pw.score>=.05&&pw.hours.includes(h)){x.fillStyle="#ffd24a";x.fillRect(X(n),G+R,cw+.5,6)}
+    if(show.score&&w&&w.score>=.05&&w.hours.includes(h)){x.fillStyle="#2d4e58";x.fillRect(X(n),G,cw+.5,end-G);x.fillStyle="#ff9b5e";x.fillRect(X(n),G,cw+.5,6)}
+    if(show.play&&pw&&pw.score>=.05&&pw.hours.includes(h)){x.fillStyle="#ffd24a";x.fillRect(X(n),G+R,cw+.5,6)}
   });
   let y=G;
   const label=(t,h=R)=>text(t,M,y+h/2+9,25,SOFT,500,"left",L-10);
   const row=(t,f,weight=500)=>{label(t);hs.forEach((h,n)=>text(f(h),mid(n),y+R/2+10,27,"#fff",weight,"center",cw-4));y+=R};
   const heatr=(t,get,pts)=>{label(t);hs.forEach((h,n)=>{const v=get(h);if(v!=null){x.fillStyle=`rgb(${heat(v,pts)})`;x.fillRect(X(n),y,cw+.5,R)}text(num(v),mid(n),y+R/2+10,27,v==null?"#fff":"#0a222a",600,"center",cw-4)});y+=R};
   row("Hora",h=>String(h.hour),700);y+=8;
-  row("Surfear",h=>num(h.score,1));row("Hacer playa",h=>num(h.play,1));
+  if(show.score)row("Surfear",h=>num(h.score,1));if(show.play)row("Hacer playa",h=>num(h.play,1));
   const top=Math.max(2.4,...vals(hs,"wave"));label("Olas",barH);
   hs.forEach((h,n)=>{if(h.wave==null)return;const z=Math.max(34,h.wave/top*(barH-10));x.fillStyle=h.wave>=1.2&&h.wave<=2.2?"#2f9c9f":"#3f7fb3";x.fillRect(X(n)+3,y+barH-z,cw-6,z);arrow(h.waveDir,mid(n),y+barH-17,11)});y+=barH;
   row("Altura m",h=>num(h.wave,1));row("Período s",h=>num(h.period));
@@ -617,13 +627,29 @@ function dayImage(){
   text(linkTo(b,d.date).replace("https://",""),M,H-54,29,"#fff",600,"left",W-2*M);
   return c;
 }
+/* ---------- Mostrar u ocultar surf y playa ---------- */
+const MODES=KEY+"-modos";
+function setModes(v){ // siempre queda al menos uno
+  show={score:!!v.score,play:!!v.play};
+  if(!show.score&&!show.play)show.score=true;
+  if(!show[mode])mode=show.score?"score":"play";
+}
+$("modes").addEventListener("change",e=>{
+  const k=e.target.value,other=k==="score"?"play":"score",next={...show,[k]:e.target.checked};
+  if(!next.score&&!next.play)next[other]=true; // al apagar el único visible, aparece el otro
+  setModes(next);
+  const text=JSON.stringify(show);
+  if(piState)Promise.resolve(piState.change(d=>{d[MODES]=text})).catch(()=>{});
+  else try{localStorage.setItem(MODES,text)}catch{}
+  render();
+});
 let shareFile=null,shareText="";
 function openShare(){
   const b=BEACHES[beach],d=data[beach].find(x=>x.date===dayDate),link=linkTo(b,d.date),day=fmt(d.date,{weekday:"long",day:"numeric",month:"long"}).replace(",","");
   const c=dayImage(),url=c.toDataURL("image/png"),name=`${slug(b)}-${d.date}.png`;
   // el archivo se prepara antes del toque: los celulares exigen compartir en el mismo gesto
   const bin=atob(url.split(",")[1]);shareFile=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],name,{type:"image/png"});
-  shareText=`${b.name}, ${day}. Surfear: ${num(d.best?.score??null,1)} de 5. Hacer playa: ${num(d.beach?.score??null,1)} de 5.\n${link}`;
+  shareText=`${b.name}, ${day}.${show.score?` Surfear: ${num(d.best?.score??null,1)} de 5.`:""}${show.play?` Hacer playa: ${num(d.beach?.score??null,1)} de 5.`:""}\n${link}`;
   $("shareImg").src=url;$("shareImg").alt=`Pronóstico de ${b.name} para el ${day}`;
   $("shareLink").value=link;$("shareSave").href=url;$("shareSave").download=name;$("shareMsg").textContent="";
   let can=false;try{can=!!navigator.canShare?.({files:[shareFile]})}catch{}
@@ -681,12 +707,13 @@ function save(){
 }
 async function restore(){
   try{
-    const text=piState?(await Promise.race([piState.get(),new Promise(r=>setTimeout(r,3000))]))?.[KEY]:localStorage.getItem(KEY);
+    const saved=piState?await Promise.race([piState.get(),new Promise(r=>setTimeout(r,3000))]):{[KEY]:localStorage.getItem(KEY),[MODES]:localStorage.getItem(MODES)},text=saved?.[KEY];
+    try{const m=JSON.parse(saved?.[MODES]||"null");if(m&&!linked)setModes(m)}catch{}
     const s=JSON.parse(text||"null");
     if(s&&typeof s==="object"){data=build(s);store=s}
   }catch{}
 }
-readLink();
+const linked=readLink();
 restore().then(load);
 </script>
 </body>
